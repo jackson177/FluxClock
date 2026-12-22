@@ -1,0 +1,3 @@
+-dontwarn androidx.fragment.app.Fragment
+-dontwarn androidx.fragment.app.FragmentActivity
+-keep class com.flux.clock.** { *; }

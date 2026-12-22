@@ -21,6 +21,7 @@ object Repo {
 
     var theme by mutableIntStateOf(0)
     var dynamic by mutableStateOf(true)
+    var themedHeaderIcon by mutableStateOf(false)
     var darkRoom by mutableStateOf(false)
     var bedtime by mutableStateOf(false)
     var notifyNext by mutableStateOf(false)
@@ -32,6 +33,7 @@ object Repo {
             .edit()
             .putInt("theme", theme)
             .putBoolean("dynamic", dynamic)
+            .putBoolean("themedHeaderIcon", themedHeaderIcon)
             .putBoolean("darkRoom", darkRoom)
             .putBoolean("bedtime", bedtime)
             .putBoolean("notifyNext", notifyNext)
@@ -57,6 +59,7 @@ object Repo {
     private fun readOptions() {
         theme = prefs.getInt("theme", 0)
         dynamic = prefs.getBoolean("dynamic", true)
+        themedHeaderIcon = prefs.getBoolean("themedHeaderIcon", false)
         darkRoom = prefs.getBoolean("darkRoom", false)
         bedtime = prefs.getBoolean("bedtime", false)
         notifyNext = prefs.getBoolean("notifyNext", false)

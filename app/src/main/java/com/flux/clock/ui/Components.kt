@@ -16,6 +16,7 @@ import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -70,6 +71,9 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.painterResource
+import com.flux.clock.R
+import com.flux.clock.data.Repo
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
@@ -186,13 +190,21 @@ fun FluxHeader(title: String, icon: ImageVector) {
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Box(
-            Modifier.size(46.dp).clip(CircleShape).background(Slate),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(icon, null, tint = OnSlate, modifier = Modifier.size(28.dp))
+        if (Repo.themedHeaderIcon) {
+            Icon(
+                painter = painterResource(R.drawable.ic_header_themed),
+                contentDescription = null,
+                tint = Slate,
+                modifier = Modifier.size(30.dp),
+            )
+        } else {
+            Image(
+                painter = painterResource(R.drawable.ic_header_unthemed),
+                contentDescription = null,
+                modifier = Modifier.size(30.dp),
+            )
         }
         Txt(
             title,

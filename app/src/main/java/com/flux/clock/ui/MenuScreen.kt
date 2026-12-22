@@ -108,6 +108,13 @@ fun MenuScreen() {
                 Option("Wallpaper colors", "Use your Material You palette", Repo.dynamic) {
                     Repo.dynamic = it
                 }
+            Option(
+                "Themed top icon",
+                "Tint the header app icon to match your theme",
+                Repo.themedHeaderIcon,
+            ) {
+                Repo.themedHeaderIcon = it
+            }
             Option("Dark room", "Dim the ringing screen from 9 PM to 6 AM", Repo.darkRoom) {
                 Repo.darkRoom = it
             }

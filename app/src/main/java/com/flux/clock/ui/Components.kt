@@ -16,7 +16,13 @@ import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
+import java.util.Calendar
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -186,26 +192,80 @@ fun Staggered(index: Int, content: @Composable () -> Unit) {
 
 // ------------------------------------------------------------------ pieces
 @Composable
+fun LiveHeaderClockIcon(themed: Boolean, modifier: Modifier = Modifier) {
+    var nowMs by remember { mutableStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            nowMs = System.currentTimeMillis()
+            val nextDelay = (1000L - (nowMs % 1000L)).coerceIn(250L, 1000L)
+            delay(nextDelay)
+        }
+    }
+    val cal = remember(nowMs) {
+        Calendar.getInstance().apply { timeInMillis = nowMs }
+    }
+    val minutes = cal.get(Calendar.MINUTE) + cal.get(Calendar.SECOND) / 60f
+    val hours = (cal.get(Calendar.HOUR) % 12) + minutes / 60f
+    val minuteAngle = minutes * 6f
+    val hourAngle = hours * 30f
+    val themeColor = Slate
+
+    Canvas(modifier = modifier) {
+        val center = Offset(size.width / 2f, size.height / 2f)
+        val radius = size.minDimension / 2f
+        val scale = size.minDimension / 50f
+
+        if (themed) {
+            // Matches mono_face.xml / mono_hour.xml / mono_minute.xml tinted to theme accent
+            val faceStroke = 4.8f * scale
+            drawCircle(
+                color = themeColor,
+                radius = radius - faceStroke / 2f,
+                center = center,
+                style = Stroke(width = faceStroke),
+            )
+        } else {
+            // Matches live_face.xml (#CEDFF5) with dark hands (#192D44)
+            drawCircle(
+                color = Color(0xFFCEDFF5),
+                radius = radius,
+                center = center,
+            )
+        }
+
+        val handColor = if (themed) themeColor else Color(0xFF192D44)
+        rotate(hourAngle, pivot = center) {
+            drawLine(
+                color = handColor,
+                start = center,
+                end = Offset(center.x, center.y - 13f * scale),
+                strokeWidth = 5f * scale,
+                cap = StrokeCap.Round,
+            )
+        }
+        rotate(minuteAngle, pivot = center) {
+            drawLine(
+                color = handColor,
+                start = center,
+                end = Offset(center.x, center.y - 18.5f * scale),
+                strokeWidth = 3.7f * scale,
+                cap = StrokeCap.Round,
+            )
+        }
+    }
+}
+
+@Composable
 fun FluxHeader(title: String, icon: ImageVector) {
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        if (Repo.themedHeaderIcon) {
-            Icon(
-                painter = painterResource(R.drawable.ic_header_themed),
-                contentDescription = null,
-                tint = Slate,
-                modifier = Modifier.size(30.dp),
-            )
-        } else {
-            Image(
-                painter = painterResource(R.drawable.ic_header_unthemed),
-                contentDescription = null,
-                modifier = Modifier.size(30.dp),
-            )
-        }
+        LiveHeaderClockIcon(
+            themed = Repo.themedHeaderIcon,
+            modifier = Modifier.size(30.dp),
+        )
         Txt(
             title,
             if (LocalDensity.current.fontScale > 1.25f) 24 else 32,

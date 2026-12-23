@@ -19,10 +19,14 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import java.util.Calendar
+import kotlin.math.cos
+import kotlin.math.sin
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -215,43 +219,63 @@ fun LiveHeaderClockIcon(themed: Boolean, modifier: Modifier = Modifier) {
         val radius = size.minDimension / 2f
         val scale = size.minDimension / 50f
 
+        // 12-lobe scalloped Material 3 Expressive cookie clock silhouette (matching launcher icon)
+        val faceStroke = 3.8f * scale
+        val baseR = if (themed) radius - faceStroke * 0.72f else radius * 0.93f
+        val amp = 0.068
+        val lobes = 12
+        val steps = 120
+        val scalloped = Path().apply {
+            for (i in 0..steps) {
+                val angle = (i * 2.0 * Math.PI) / steps
+                val r = baseR * (1.0 + amp * cos(lobes * angle))
+                val px = center.x + (r * cos(angle)).toFloat()
+                val py = center.y + (r * sin(angle)).toFloat()
+                if (i == 0) moveTo(px, py) else lineTo(px, py)
+            }
+            close()
+        }
+
         if (themed) {
-            // Matches mono_face.xml / mono_hour.xml / mono_minute.xml tinted to theme accent
-            val faceStroke = 4.8f * scale
-            drawCircle(
+            drawPath(
+                path = scalloped,
                 color = themeColor,
-                radius = radius - faceStroke / 2f,
-                center = center,
-                style = Stroke(width = faceStroke),
+                style = Stroke(width = faceStroke, cap = StrokeCap.Round, join = StrokeJoin.Round),
             )
         } else {
-            // Matches live_face.xml (#CEDFF5) with dark hands (#192D44)
-            drawCircle(
-                color = Color(0xFFCEDFF5),
-                radius = radius,
-                center = center,
+            drawPath(
+                path = scalloped,
+                color = Color(0xFFB4A3E8),
             )
         }
 
-        val handColor = if (themed) themeColor else Color(0xFF192D44)
+        val hourColor = if (themed) themeColor else Color(0xFF473585)
+        val minuteColor = if (themed) themeColor else Color(0xFF6B54B6)
+        val dotColor = if (themed) themeColor else Color(0xFF2E1E5C)
+
         rotate(hourAngle, pivot = center) {
             drawLine(
-                color = handColor,
+                color = hourColor,
                 start = center,
-                end = Offset(center.x, center.y - 13f * scale),
-                strokeWidth = 5f * scale,
+                end = Offset(center.x, center.y - 11.5f * scale),
+                strokeWidth = 5.0f * scale,
                 cap = StrokeCap.Round,
             )
         }
         rotate(minuteAngle, pivot = center) {
             drawLine(
-                color = handColor,
+                color = minuteColor,
                 start = center,
-                end = Offset(center.x, center.y - 18.5f * scale),
-                strokeWidth = 3.7f * scale,
+                end = Offset(center.x, center.y - 16.5f * scale),
+                strokeWidth = 3.8f * scale,
                 cap = StrokeCap.Round,
             )
         }
+        drawCircle(
+            color = dotColor,
+            radius = 2.6f * scale,
+            center = center,
+        )
     }
 }
 

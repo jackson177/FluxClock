@@ -1,6 +1,11 @@
 package com.flux.clock
 
 import android.os.Bundle
+import androidx.compose.foundation.pager.*
+import androidx.compose.animation.core.spring
+import androidx.compose.ui.graphics.graphicsLayer
+import kotlinx.coroutines.launch
+import kotlin.math.abs
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
@@ -85,6 +90,7 @@ class MainActivity : ComponentActivity() {
             statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
         )
+        if (android.os.Build.VERSION.SDK_INT >= 29) window.isNavigationBarContrastEnforced = false
         AlarmScheduler.rescheduleAll(this)
         if (intent.getBooleanExtra("alarms", false)) request++
         setContent {
@@ -109,13 +115,19 @@ private fun navigationItems() =
         NavItem("Clock", Icons.Outlined.Schedule, Icons.Rounded.WatchLater),
         NavItem("Alarms", Icons.Outlined.Alarm, ImageVector.vectorResource(R.drawable.alarm_selected)),
         NavItem("Timer", Icons.Outlined.Timer, Icons.Rounded.Timer),
-        NavItem("Menu", Icons.Outlined.MoreVert, Icons.Rounded.MoreVert),
+        NavItem("Menu", ImageVector.vectorResource(R.drawable.flux_menu), ImageVector.vectorResource(R.drawable.flux_menu_selected)),
     )
 
 @Composable
 private fun FluxRoot(request: Int) {
     val navItems = navigationItems()
-    var tab by rememberSaveable { mutableIntStateOf(0) }
+    val pager = rememberPagerState { navItems.size }
+    val scope = rememberCoroutineScope()
+    val focus = androidx.compose.ui.platform.LocalFocusManager.current
+    fun go(index: Int) {
+        focus.clearFocus()
+        scope.launch { pager.animateScrollToPage(index, animationSpec = spring(.87f, 420f)) }
+    }
     val c = LocalContext.current
     val active = Repo.active
     LaunchedEffect(active, Repo.visible) {
@@ -124,38 +136,37 @@ private fun FluxRoot(request: Int) {
                 android.content.Intent(c, com.flux.clock.alarm.RingActivity::class.java)
             )
     }
-    LaunchedEffect(request) { if (request > 0) tab = 1 }
+    LaunchedEffect(request) { if (request > 0) pager.scrollToPage(1) }
     if (!Repo.walked)
         Permissions {
             Repo.walked = true
             Repo.options()
         }
-    BackHandler(enabled = tab != 0) { tab = 0 }
+    BackHandler(enabled = pager.currentPage != 0) { go(0) }
 
     BoxWithConstraints(Modifier.fillMaxSize().background(Bg)) {
         val wide = maxWidth >= 600.dp || maxWidth > maxHeight
         Row(Modifier.fillMaxSize().then(if (wide) Modifier.navigationBarsPadding() else Modifier)) {
-            if (wide) SideNav(navItems, tab) { tab = it }
+            if (wide) SideNav(navItems, pager, ::go)
             Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                 Box(Modifier.weight(1f).widthIn(max = 700.dp).fillMaxWidth()) {
-                    AnimatedContent(
-                        targetState = tab,
-                        transitionSpec = {
-                            (fadeIn(tween(240, delayMillis = 60)) +
-                                slideInVertically(tween(320)) { it / 24 }) togetherWith
-                                fadeOut(tween(120))
-                        },
-                        label = "tabs",
-                    ) { t ->
-                        when (t) {
-                            0 -> ClockScreen()
-                            1 -> AlarmsScreen()
-                            2 -> TimerScreen()
-                            else -> MenuScreen()
+                    HorizontalPager(pager, Modifier.fillMaxSize(), verticalAlignment = Alignment.Top) { page ->
+                        Box(Modifier.fillMaxSize().graphicsLayer {
+                            val distance = abs(pager.getOffsetDistanceInPages(page)).coerceIn(0f, 1f)
+                            alpha = 1f - distance * .48f
+                            scaleX = 1f - distance * .035f
+                            scaleY = scaleX
+                        }) {
+                            when (page) {
+                                0 -> ClockScreen()
+                                1 -> AlarmsScreen()
+                                2 -> TimerScreen(pager.currentPage == page)
+                                else -> MenuScreen()
+                            }
                         }
                     }
                 }
-                if (!wide) FluxNavBar(navItems, tab) { tab = it }
+                if (!wide) FluxNavBar(navItems, pager, ::go)
             }
         }
     }

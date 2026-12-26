@@ -95,8 +95,11 @@ fun ClockScreen() {
     val comparison = now.plusMinutes(if (compare) delta.toLong() * 15 else 0L)
     val shown = if (tab == 0) Repo.cities.toList() else Repo.pinned.toList()
     val (main, suffix) = zonedHm(now, Repo.use24h)
-    val enabled = Repo.alarms.filter { it.enabled }
-    val next = enabled.map { it to it.nextTrigger(now) }.minByOrNull { it.second.toEpochSecond() }
+    val alarms = Repo.alarms.toList()
+    val enabled = remember(alarms) { alarms.filter { it.enabled } }
+    val next = remember(enabled, now.withSecond(0).withNano(0)) {
+        enabled.map { it to it.nextTrigger(now) }.minByOrNull { it.second }
+    }
 
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
@@ -308,12 +311,13 @@ fun AnalogClock(now: ZonedDateTime, modifier: Modifier = Modifier) {
         val c = center
         val r = size.minDimension / 2
         drawCircle(track, r)
+        drawCircle(slate.copy(alpha = .12f), r * .64f)
         for (i in 0 until 12) {
             rotate(i * 30f, c) {
                 drawLine(
-                    muted,
+                    if (i % 3 == 0) slate else muted,
                     Offset(c.x, c.y - r + 6.dp.toPx()),
-                    Offset(c.x, c.y - r + 10.dp.toPx()),
+                    Offset(c.x, c.y - r + (if (i % 3 == 0) 13.dp else 10.dp).toPx()),
                     2.dp.toPx(),
                     StrokeCap.Round,
                 )

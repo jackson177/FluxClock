@@ -1,5 +1,11 @@
 package com.flux.clock.ui
 
+import androidx.compose.foundation.pager.PagerState
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.foundation.layout.*
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -178,22 +184,6 @@ fun Modifier.bounceClick(enabled: Boolean = true, onClick: () -> Unit): Modifier
         .clickable(interactionSource = src, indication = null, enabled = enabled, onClick = onClick)
 }
 
-/** Fades + slides a list item in with a small delay per index. */
-@Composable
-fun Staggered(index: Int, content: @Composable () -> Unit) {
-    var shown by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) {
-        delay((index.coerceAtMost(8)) * 45L)
-        shown = true
-    }
-    AnimatedVisibility(
-        visible = shown,
-        enter = fadeIn(tween(250)) + slideInVertically(spring(0.8f, 300f)) { it / 3 },
-    ) {
-        content()
-    }
-}
-
 // ------------------------------------------------------------------ pieces
 @Composable
 fun LiveHeaderClockIcon(themed: Boolean, modifier: Modifier = Modifier) {
@@ -303,45 +293,20 @@ fun FluxHeader(title: String, icon: ImageVector) {
 
 @Composable
 fun SegmentedPill(options: List<String>, selected: Int, onSelect: (Int) -> Unit) {
-    val scale = LocalDensity.current.fontScale
-    val tall = scale > 1.25f
-    BoxWithConstraints(
-        Modifier.fillMaxWidth()
-            .height(if (tall) 78.dp else 52.dp)
-            .clip(RoundedCornerShape(26.dp))
-            .background(Surf)
-            .padding(4.dp)
-    ) {
-        val w = maxWidth / options.size
-        val x by
-            animateDpAsState(
-                w * selected,
-                spring(dampingRatio = 0.7f, stiffness = Spring.StiffnessMedium),
-                label = "seg",
-            )
-        Box(
-            Modifier.offset(x, 0.dp)
-                .width(w)
-                .fillMaxHeight()
-                .clip(RoundedCornerShape(22.dp))
-                .background(Slate)
-        )
-        Row(Modifier.fillMaxSize()) {
-            options.forEachIndexed { i, s ->
-                val c by animateColorAsState(if (i == selected) OnSlate else Ink, label = "segc")
-                Box(
-                    Modifier.weight(1f)
-                        .fillMaxHeight()
-                        .clip(RoundedCornerShape(22.dp))
-                        .semantics {
-                            this.selected = i == selected
-                            role = Role.Tab
-                        }
-                        .bounceClick { onSelect(i) },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Txt(s, if (options.size >= 4) 14 else 16, color = c, align = TextAlign.Center)
-                }
+    Row(Modifier.fillMaxWidth().heightIn(min = 54.dp).clip(RoundedCornerShape(28.dp))
+        .background(Surf).padding(5.dp).height(IntrinsicSize.Min),
+        horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        options.forEachIndexed { i, label ->
+            val active = selected == i
+            val start = if (i == 0) 28.dp else 8.dp
+            val end = if (i == options.lastIndex) 28.dp else 8.dp
+            val bg by animateColorAsState(if (active) Slate else Track, spring(.86f, 520f), label = "segment")
+            val fg by animateColorAsState(if (active) OnSlate else Ink, label = "segment ink")
+            Box(Modifier.weight(1f).fillMaxHeight().heightIn(min = 44.dp)
+                .clip(RoundedCornerShape(start, end, end, start)).background(bg)
+                .semantics { this.selected = active; role = Role.Tab }
+                .bounceClick { onSelect(i) }.padding(6.dp), contentAlignment = Alignment.Center) {
+                Txt(label, if (options.size >= 4) 14 else 16, color = fg, align = TextAlign.Center)
             }
         }
     }
@@ -452,33 +417,22 @@ fun ExtendedFab(
     expanded: Boolean = true,
     onClick: () -> Unit,
 ) {
-    val start by
-        animateDpAsState(if (expanded) 20.dp else 18.dp, spring(0.8f, 400f), label = "fabs")
-    val end by animateDpAsState(if (expanded) 24.dp else 18.dp, spring(0.8f, 400f), label = "fabe")
-    Row(
-        modifier
-            .height(60.dp)
-            .bounceClick(onClick = onClick)
-            .clip(RoundedCornerShape(22.dp))
-            .background(Slate)
-            .padding(start = start, end = end)
-            .animateContentSize(spring(0.8f, 400f)),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(icon, text, tint = OnSlate, modifier = Modifier.size(24.dp))
-        AnimatedVisibility(
-            visible = expanded,
-            enter = expandHorizontally(spring(0.8f, 400f)) + fadeIn(tween(200)),
-            exit = shrinkHorizontally(spring(0.8f, 400f)) + fadeOut(tween(100)),
-        ) {
-            Txt(
-                text,
-                18,
-                Modifier.padding(start = 12.dp),
-                color = OnSlate,
-                weight = FontWeight.ExtraBold,
-                maxLines = 1,
-            )
+    val progress by animateFloatAsState(if (expanded) 1f else 0f,
+        spring(1f, 630f, visibilityThreshold = .002f), label = "create")
+    val labelWidth = (if (text == "Add city") 90 else 116).dp * LocalDensity.current.fontScale.coerceIn(1f, 1.55f)
+    Box(modifier.width(60.dp + labelWidth).height(60.dp), contentAlignment = Alignment.CenterEnd) {
+        Box(Modifier.width(60.dp + labelWidth * progress).height(60.dp)
+            .bounceClick(onClick = onClick).clip(RoundedCornerShape((18 + 5 * progress).dp))
+            .background(Slate).clearAndSetSemantics {
+                contentDescription = text
+                role = Role.Button
+                this.onClick { onClick(); true }
+            }, contentAlignment = Alignment.CenterStart) {
+            Icon(icon, null, tint = OnSlate, modifier = Modifier.padding(start = 18.dp).size(24.dp))
+            if (progress > 0f) Txt(text, 18, Modifier.offset(x = 55.dp)
+                .wrapContentWidth(Alignment.Start, unbounded = true).width(labelWidth)
+                .graphicsLayer { alpha = ((progress - .45f) / .55f).coerceIn(0f, 1f) },
+                color = OnSlate, weight = FontWeight.ExtraBold, maxLines = 1)
         }
     }
 }
@@ -525,59 +479,41 @@ fun FluxButton(
 
 data class NavItem(val label: String, val icon: ImageVector, val selectedIcon: ImageVector)
 
+private fun PagerState.position() = currentPage + currentPageOffsetFraction
+
 @Composable
-fun FluxNavBar(items: List<NavItem>, selected: Int, onSelect: (Int) -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().background(NavBg).navigationBarsPadding().padding(vertical = 7.dp),
-        horizontalArrangement = Arrangement.SpaceAround,
-    ) {
-        items.forEachIndexed { i, item ->
-            val sel = i == selected
-            // pill grows from the middle out to both sides
-            val scale by
-                animateFloatAsState(if (sel) 1f else 0f, spring(0.79f, 520f), label = "navs")
-            val alpha by animateFloatAsState(if (sel) 1f else 0f, tween(200), label = "nava")
-            Column(
-                Modifier.weight(1f).selectable(
-                    sel,
-                    role = Role.Tab,
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                ) {
-                    onSelect(i)
-                },
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Box(Modifier.width(64.dp).height(32.dp), contentAlignment = Alignment.Center) {
-                    Box(
-                        Modifier.matchParentSize()
-                            .graphicsLayer {
-                                scaleX = scale
-                                this.alpha = alpha
-                            }
-                            .clip(RoundedCornerShape(16.dp))
-                            .background(PillBg)
-                    )
-                    Icon(
-                        item.icon,
-                        null,
-                        Modifier.size(24.dp).graphicsLayer { this.alpha = 1f - alpha },
-                        tint = Muted,
-                    )
-                    Icon(
-                        item.selectedIcon,
-                        null,
-                        Modifier.size(24.dp).graphicsLayer {
-                            this.alpha = alpha
-                            scaleX = 0.9f + alpha * 0.1f
-                            scaleY = scaleX
-                        },
-                        tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                    )
-                }
-                Spacer(Modifier.height(4.dp))
-                Txt(item.label, 12, color = if (sel) Ink else Muted)
-            }
+private fun NavTarget(item: NavItem, index: Int, pager: PagerState, modifier: Modifier, select: (Int) -> Unit) {
+    val density = LocalDensity.current
+    var slot by remember { mutableStateOf(0f) }
+    val filled by remember(pager, index) { derivedStateOf { coversTab(pager.position(), index, slot) } }
+    val scale by animateFloatAsState(if (filled) 1.06f else 1f, spring(.75f, 550f), label = "tab")
+    Column(modifier.onSizeChanged { slot = it.width / density.density }.selectable(pager.settledPage == index, role = Role.Tab,
+        interactionSource = remember { MutableInteractionSource() }, indication = null) { select(index) },
+        horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.height(32.dp), contentAlignment = Alignment.Center) {
+            Icon(if (filled) item.selectedIcon else item.icon, null,
+                Modifier.size(24.dp).graphicsLayer { scaleX = scale; scaleY = scale },
+                tint = if (filled) MaterialTheme.colorScheme.onSecondaryContainer else Muted)
+        }
+        Spacer(Modifier.height(4.dp))
+        Txt(item.label, 12, color = if (filled) Ink else Muted, maxLines = 1)
+    }
+}
+
+@Composable
+fun FluxNavBar(items: List<NavItem>, pager: PagerState, onSelect: (Int) -> Unit) {
+    val pill = PillBg
+    Box(Modifier.fillMaxWidth().background(NavBg).navigationBarsPadding().padding(vertical = 8.dp)) {
+        Canvas(Modifier.fillMaxWidth().height(32.dp)) {
+            val pos = pager.position()
+            val slot = size.width / items.size
+            val cx = slot * (pos + .5f)
+            val x = if (layoutDirection == LayoutDirection.Rtl) size.width - cx else cx
+            val w = minOf(slot, pillWidth(pos).dp.toPx())
+            drawRoundRect(pill, Offset(x - w / 2, 0f), Size(w, size.height), CornerRadius(size.height / 2))
+        }
+        Row(Modifier.fillMaxWidth()) {
+            items.forEachIndexed { i, item -> NavTarget(item, i, pager, Modifier.weight(1f), onSelect) }
         }
     }
 }
@@ -621,48 +557,17 @@ fun ScreenBox(content: @Composable () -> Unit) {
 }
 
 @Composable
-fun SideNav(items: List<NavItem>, selected: Int, select: (Int) -> Unit) {
-    Column(
-        Modifier.fillMaxHeight()
-            .width(92.dp)
-            .background(NavBg)
-            .statusBarsPadding()
-            .verticalScroll(rememberScrollState())
-            .padding(vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        items.forEachIndexed { i, item ->
-            val active = i == selected
-            val scale by
-                animateFloatAsState(if (active) 1f else 0f, spring(.79f, 520f), label = "rail")
-            Column(
-                Modifier.fillMaxWidth()
-                    .selectable(active, role = Role.Tab, onClick = { select(i) })
-                    .padding(vertical = 4.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Box(Modifier.size(64.dp, 32.dp), contentAlignment = Alignment.Center) {
-                    Box(
-                        Modifier.matchParentSize()
-                            .graphicsLayer { scaleX = scale }
-                            .background(PillBg, CircleShape)
-                    )
-                    Icon(
-                        item.icon,
-                        null,
-                        Modifier.graphicsLayer { alpha = 1f - scale },
-                        tint = Muted,
-                    )
-                    Icon(
-                        item.selectedIcon,
-                        null,
-                        Modifier.graphicsLayer { alpha = scale },
-                        tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                    )
-                }
-                Txt(item.label, 12)
-            }
+fun SideNav(items: List<NavItem>, pager: PagerState, select: (Int) -> Unit) {
+    val pill = PillBg
+    Box(Modifier.fillMaxHeight().width(92.dp).background(NavBg).statusBarsPadding()
+        .verticalScroll(rememberScrollState()).padding(vertical = 8.dp), contentAlignment = Alignment.TopCenter) {
+        val step = (58 + 14 * LocalDensity.current.fontScale).dp
+        Canvas(Modifier.width(64.dp).height(step * items.size)) {
+            drawRoundRect(pill, Offset(0f, step.toPx() * pager.position()), Size(size.width, 32.dp.toPx()),
+                CornerRadius(16.dp.toPx()))
+        }
+        Column {
+            items.forEachIndexed { i, item -> NavTarget(item, i, pager, Modifier.fillMaxWidth().height(step), select) }
         }
     }
 }

@@ -95,7 +95,7 @@ object Repo {
         private set
 
     private var swStart = 0L
-    private var swAccum = 0L
+    private var swAccum by mutableLongStateOf(0L)
     val laps = mutableStateListOf<Long>()
 
     fun init(ctx: Context) {

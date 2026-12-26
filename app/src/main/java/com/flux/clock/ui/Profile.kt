@@ -190,7 +190,7 @@ internal fun ProfileButton() {
     Box(Modifier.size(48.dp).semantics { contentDescription = "Edit profile photo"; role = Role.Button }
         .bounceClick { model.visible = true }, contentAlignment = Alignment.Center) {
         Crossfade(model.saved, label = "Profile photo") {
-            PortraitView(it, Modifier.size(43.dp).border(2.dp, Slate, CircleShape).padding(4.dp))
+            PortraitView(it, Modifier.size(44.dp).border(2.dp, Slate, CircleShape).padding(4.dp))
         }
     }
 }

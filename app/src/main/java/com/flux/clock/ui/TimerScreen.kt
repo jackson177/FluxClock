@@ -72,12 +72,12 @@ import com.flux.clock.ui.theme.Track
 import kotlinx.coroutines.delay
 
 @Composable
-fun TimerScreen() {
+fun TimerScreen(visible: Boolean) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
     val view = LocalView.current
-    DisposableEffect(view, Repo.awake, tab, Repo.swRunning, Repo.timers.any { it.end > 0 }) {
+    DisposableEffect(view, visible, Repo.awake, tab, Repo.swRunning, Repo.timers.any { it.end > 0 }) {
         view.keepScreenOn =
-            Repo.awake && (if (tab == 0) Repo.timers.any { it.end > 0 } else Repo.swRunning)
+            visible && Repo.awake && (if (tab == 0) Repo.timers.any { it.end > 0 } else Repo.swRunning)
         onDispose { view.keepScreenOn = false }
     }
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
@@ -86,6 +86,7 @@ fun TimerScreen() {
             SegmentedPill(listOf("Timer", "Stopwatch"), tab) { tab = it }
         }
         Spacer(Modifier.height(12.dp))
+        val panes = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
         AnimatedContent(
             targetState = tab,
             transitionSpec = {
@@ -99,7 +100,7 @@ fun TimerScreen() {
             },
             label = "timer-tab",
         ) { t ->
-            if (t == 0) TimerPane() else StopwatchPane()
+            panes.SaveableStateProvider(t) { if (t == 0) TimerPane() else StopwatchPane() }
         }
     }
 }
@@ -154,15 +155,22 @@ private fun TimerPane() {
     val running = timer != null && timer.end > 0
     val paused = timer != null && !running
     val active = timer != null
+    val ticking = Repo.timers.any { it.end > 0 } && Repo.visible
     val now by
-        produceState(System.currentTimeMillis(), Repo.timers.size) {
-            while (Repo.timers.isNotEmpty()) {
+        produceState(System.currentTimeMillis(), ticking, timer?.end) {
+            value = System.currentTimeMillis()
+            while (ticking) {
                 value = System.currentTimeMillis()
                 delay(200)
             }
         }
     val shownMs = timer?.remaining(now) ?: Repo.timerSetMs
     val frac = if (timer == null) 1f else (shownMs.toFloat() / timer.total).coerceIn(0f, 1f)
+    val progress = androidx.compose.runtime.key(timer?.id) {
+        androidx.compose.animation.core.animateFloatAsState(frac,
+            if (running) tween(200, easing = androidx.compose.animation.core.LinearEasing) else spring(.93f, 450f),
+            label = "countdown arc")
+    }
     val track = Track
     val slate = Slate
     Column(
@@ -217,7 +225,7 @@ private fun TimerPane() {
                 drawArc(
                     slate,
                     -90f,
-                    360f * frac,
+                    360f * progress.value,
                     false,
                     Offset(sw / 2, sw / 2),
                     Size(d, d),
@@ -225,7 +233,8 @@ private fun TimerPane() {
                 )
             }
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                RollingText(hms(shownMs), if (hms(shownMs).length > 5) 31 else 45, spacing = -2.0)
+                val digits = remember((shownMs + 999) / 1000) { hms(shownMs) }
+                RollingText(digits, if (digits.length > 5) 31 else 45, spacing = -2.0)
                 Txt(
                     if (paused) "Paused" else if (running) "Remaining" else "Set time",
                     15,
@@ -315,15 +324,12 @@ private fun TimerPane() {
 
 @Composable
 private fun StopwatchPane() {
-    val elapsed by
-        produceState(0L, Repo.swRunning) {
-            while (true) {
-                value = Repo.swElapsed()
-                delay(33)
-            }
-        }
+    val stoppedAt = if (Repo.swRunning) 0L else Repo.swElapsed()
     val laps = remember(Repo.laps.size) { Repo.laps.toList() }
     val durations = remember(laps) { laps.mapIndexed { i, v -> v - (laps.getOrNull(i - 1) ?: 0L) } }
+    val best = remember(durations) { durations.minOrNull() }
+    val worst = remember(durations) { durations.maxOrNull() }
+    val reversed = remember(laps) { laps.reversed() }
     val compact =
         LocalConfiguration.current.screenHeightDp < 570 ||
             LocalConfiguration.current.fontScale > 1.2f
@@ -335,17 +341,7 @@ private fun StopwatchPane() {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Spacer(Modifier.height(36.dp))
-        Txt(
-            swText(elapsed),
-            if (compact || elapsed >= 3600000) 36 else 52,
-            weight = FontWeight.ExtraBold,
-            spacing = -2.0,
-        )
-        Txt(
-            if (Repo.swRunning) "Running" else if (elapsed > 0) "Stopped" else "Ready",
-            15,
-            color = Muted,
-        )
+        StopwatchReadout(compact, stoppedAt)
         Spacer(Modifier.height(32.dp))
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 8.dp),
@@ -355,7 +351,7 @@ private fun StopwatchPane() {
             if (Repo.swRunning) {
                 RoundBtn(Icons.Rounded.Flag, "Lap") { Repo.swLap() }
             } else {
-                RoundBtn(Icons.Rounded.Refresh, "Reset", enabled = elapsed > 0) { Repo.swReset() }
+                RoundBtn(Icons.Rounded.Refresh, "Reset", enabled = stoppedAt > 0) { Repo.swReset() }
             }
             MorphBtn(playing = Repo.swRunning) { Repo.swToggle() }
             Spacer(Modifier.width(64.dp))
@@ -366,19 +362,12 @@ private fun StopwatchPane() {
             contentPadding = PaddingValues(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            val rev = laps.reversed()
+            val rev = reversed
             itemsIndexed(rev, key = { i, _ -> laps.size - i }) { i, total ->
                 val n = laps.size - i
                 val prev = if (n >= 2) laps[n - 2] else 0L
-                val fastest =
-                    durations.size > 1 &&
-                        total - prev == durations.minOrNull() &&
-                        durations.minOrNull() != durations.maxOrNull()
-                val slowest =
-                    durations.size > 1 &&
-                        !fastest &&
-                        total - prev == durations.maxOrNull() &&
-                        durations.minOrNull() != durations.maxOrNull()
+                val fastest = best != worst && total - prev == best
+                val slowest = best != worst && total - prev == worst
                 Row(
                     Modifier.animateItem()
                         .fillMaxWidth()
@@ -405,4 +394,20 @@ private fun StopwatchPane() {
             }
         }
     }
+}
+
+@Composable
+private fun StopwatchReadout(compact: Boolean, stoppedAt: Long) {
+    val running = Repo.swRunning
+    val elapsed = if (running && Repo.visible) {
+        produceState(Repo.swElapsed()) {
+            while (true) {
+                value = Repo.swElapsed()
+                delay(33)
+            }
+        }.value
+    } else if (running) Repo.swElapsed() else stoppedAt
+    Txt(swText(elapsed), if (compact || elapsed >= 3600000) 36 else 52,
+        weight = FontWeight.ExtraBold, spacing = -2.0)
+    Txt(if (running) "Running" else if (elapsed > 0) "Stopped" else "Ready", 15, color = Muted)
 }

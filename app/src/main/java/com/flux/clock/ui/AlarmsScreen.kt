@@ -1,6 +1,8 @@
 package com.flux.clock.ui
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -87,14 +89,15 @@ fun AlarmsScreen() {
     var creating by remember { mutableStateOf(false) }
     val listState = rememberLazyListState()
 
-    val enabled = Repo.alarms.filter { it.enabled }
-    val next = enabled.map { it to it.nextTrigger(now) }.minByOrNull { it.second.toEpochSecond() }
-    val list =
-        if (tab == 0) {
-            Repo.alarms.sortedWith(compareBy<Alarm>({ it.hour }, { it.minute }))
-        } else {
-            enabled.sortedBy { it.nextTrigger(now).toEpochSecond() }
-        }
+    val alarms = Repo.alarms.toList()
+    val upcoming = remember(alarms, now.withSecond(0).withNano(0)) {
+        alarms.filter { it.enabled }.map { it to it.nextTrigger(now) }.sortedBy { it.second }
+    }
+    val next = upcoming.firstOrNull()
+    val list = remember(tab, alarms, upcoming) {
+        if (tab == 0) alarms.sortedWith(compareBy<Alarm>({ it.hour }, { it.minute }))
+        else upcoming.map { it.first }
+    }
 
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
@@ -125,11 +128,9 @@ fun AlarmsScreen() {
                     }
                 }
                 itemsIndexed(list, key = { _, a -> a.id }) { i, a ->
-                    Box(Modifier.animateItem()) {
-                        Staggered(i) {
-                            SwipeDelete(onDelete = { Repo.delete(a) }) {
-                                AlarmRow(a) { editing = a }
-                            }
+                    Box(Modifier.animateItem(placementSpec = spring(.85f, 460f))) {
+                        SwipeDelete(onDelete = { Repo.delete(a) }) {
+                            AlarmRow(a) { editing = a }
                         }
                     }
                 }
@@ -153,14 +154,13 @@ fun AlarmsScreen() {
 
 @Composable
 private fun NextAlarmCard(alarm: Alarm?, left: Duration?) {
-    val inf = rememberInfiniteTransition(label = "bell")
-    val wobble by
-        inf.animateFloat(
-            -10f,
-            10f,
-            infiniteRepeatable(tween(900, easing = FastOutSlowInEasing), RepeatMode.Reverse),
-            label = "wobble",
-        )
+    val bell = remember { androidx.compose.animation.core.Animatable(0f) }
+    LaunchedEffect(alarm?.id, alarm?.hour, alarm?.minute) {
+        if (alarm != null) {
+            bell.snapTo(-16f)
+            bell.animateTo(0f, spring(.28f, 450f))
+        } else bell.snapTo(0f)
+    }
     Row(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(Navy).padding(22.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -196,7 +196,7 @@ private fun NextAlarmCard(alarm: Alarm?, left: Duration?) {
                 Icons.Rounded.Notifications,
                 null,
                 tint = OnSlate,
-                modifier = Modifier.size(26.dp).rotate(if (alarm != null) wobble else 0f),
+                modifier = Modifier.size(26.dp).graphicsLayer { rotationZ = bell.value },
             )
         }
     }
@@ -205,12 +205,16 @@ private fun NextAlarmCard(alarm: Alarm?, left: Duration?) {
 @Composable
 private fun AlarmRow(a: Alarm, onClick: () -> Unit) {
     val (t, s) = hm(a.hour, a.minute, Repo.use24h)
+    val bg by animateColorAsState(if (a.enabled) androidx.compose.ui.graphics.lerp(Surf, Slate, .09f) else Surf,
+        spring(.86f, 470f), label = "alarm surface")
+    val radius by androidx.compose.animation.core.animateDpAsState(if (a.enabled) 26.dp else 17.dp,
+        spring(.8f, 440f), label = "alarm corners")
     val alpha by animateColorAsState(if (a.enabled) Ink else Muted, label = "alarmtxt")
     Row(
         Modifier.fillMaxWidth()
             .heightIn(min = 80.dp)
-            .clip(RoundedCornerShape(24.dp))
-            .background(Surf)
+            .clip(RoundedCornerShape(radius))
+            .background(bg)
             .bounceClick(onClick = onClick)
             .padding(horizontal = 18.dp),
         verticalAlignment = Alignment.CenterVertically,

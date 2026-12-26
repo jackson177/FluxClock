@@ -1,37 +1,102 @@
-<h1 align="center">Flux Clock</h1>
 <p align="center">
-  World clocks, alarms, timers and a stopwatch for Android 8.1+<br>
-  Built with Jetpack Compose and Material 3 Expressive
+  <img src="docs/icon.svg" width="128" alt="Flux Clock app icon">
 </p>
+
+<h1 align="center">Flux Clock</h1>
+
+<p align="center">World clocks, alarms, timers and a stopwatch.</p>
+
 <p align="center">
-  <a href="https://github.com/jackson177/FluxClock/releases/download/v1.7.1/FluxClock.apk"><strong>Download Flux Clock 1.7.1 APK</strong></a> ·
+  <img src="https://img.shields.io/badge/Android-8.1%2B-3DDC84?style=flat-square&logo=android&logoColor=white" alt="Android 8.1 or newer">
+  <img src="https://img.shields.io/badge/Jetpack-Compose-4285F4?style=flat-square&logo=jetpackcompose&logoColor=white" alt="Jetpack Compose">
+  <img src="https://img.shields.io/badge/Material%203-Expressive-6750A4?style=flat-square" alt="Material 3 Expressive">
+</p>
+
+<p align="center">
+  <a href="https://github.com/jackson177/FluxClock/releases/download/v1.7.1/FluxClock.apk"><img src="https://img.shields.io/badge/Download-Flux%20Clock%201.7.1-6750A4?style=for-the-badge&logo=android&logoColor=white" alt="Download Flux Clock 1.7.1"></a>
+</p>
+
+<p align="center">
   <a href="https://github.com/jackson177/FluxClock/releases/tag/v1.7.1">Changelog and checksum</a> ·
   <a href="https://github.com/jackson177/FluxClock/issues">Report an issue</a>
 </p>
 
+<p align="center">
+  <a href="#screenshots">Screenshots</a> ·
+  <a href="#features">Features</a> ·
+  <a href="#install">Install</a> ·
+  <a href="#build-and-test">Build</a>
+</p>
+
 ## Screenshots
 
-<p align="center">
-  <a href="docs/screenshots/clock.webp"><img src="docs/screenshots/clock.webp" width="31%" alt="World clock with Baghdad, Barcelona, London and New York"></a>
-  <a href="docs/screenshots/alarms.webp"><img src="docs/screenshots/alarms.webp" width="31%" alt="Upcoming alarm and weekly schedules"></a>
-  <a href="docs/screenshots/timer.webp"><img src="docs/screenshots/timer.webp" width="31%" alt="Five-minute countdown and timer presets"></a>
-</p>
+<table>
+  <tr>
+    <td align="center" valign="top" width="33%">
+      <a href="docs/screenshots/clock.webp"><img src="docs/screenshots/clock.webp" width="250" alt="World clock screen in Flux Clock"></a><br>
+      <strong>World clock</strong><br>
+      <sub>Compare the time in the cities you care about.</sub>
+    </td>
+    <td align="center" valign="top" width="33%">
+      <a href="docs/screenshots/alarms.webp"><img src="docs/screenshots/alarms.webp" width="250" alt="Alarms screen in Flux Clock"></a><br>
+      <strong>Alarms</strong><br>
+      <sub>See the next alarm and weekly schedules.</sub>
+    </td>
+    <td align="center" valign="top" width="33%">
+      <a href="docs/screenshots/timer.webp"><img src="docs/screenshots/timer.webp" width="250" alt="Timer screen in Flux Clock"></a><br>
+      <strong>Timer</strong><br>
+      <sub>Start a countdown or use a preset.</sub>
+    </td>
+  </tr>
+</table>
 
-<p align="center">
-  <a href="docs/screenshots/cities.webp"><img src="docs/screenshots/cities.webp" width="23%" alt="City search and region list"></a>
-  <a href="docs/screenshots/new-alarm.webp"><img src="docs/screenshots/new-alarm.webp" width="23%" alt="Alarm dial with repeat days and sound controls"></a>
-  <a href="docs/screenshots/stopwatch.webp"><img src="docs/screenshots/stopwatch.webp" width="23%" alt="Stopwatch ready to start"></a>
-  <a href="docs/screenshots/menu.webp"><img src="docs/screenshots/menu.webp" width="23%" alt="Appearance and notification settings"></a>
-</p>
+<details>
+<summary><strong>See 4 more screenshots</strong></summary>
+<br>
+
+<table>
+  <tr>
+    <td align="center" valign="top" width="33%">
+      <a href="docs/screenshots/cities.webp"><img src="docs/screenshots/cities.webp" width="250" alt="City search screen in Flux Clock"></a><br>
+      <strong>City search</strong><br>
+      <sub>Find cities by name or region.</sub>
+    </td>
+    <td align="center" valign="top" width="33%">
+      <a href="docs/screenshots/new-alarm.webp"><img src="docs/screenshots/new-alarm.webp" width="250" alt="New alarm screen in Flux Clock"></a><br>
+      <strong>New alarm</strong><br>
+      <sub>Set the time, repeat days and sound.</sub>
+    </td>
+    <td align="center" valign="top" width="33%">
+      <a href="docs/screenshots/stopwatch.webp"><img src="docs/screenshots/stopwatch.webp" width="250" alt="Stopwatch screen in Flux Clock"></a><br>
+      <strong>Stopwatch</strong><br>
+      <sub>Time activities and record laps.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" valign="top" width="33%">
+      <a href="docs/screenshots/menu.webp"><img src="docs/screenshots/menu.webp" width="250" alt="Menu screen in Flux Clock"></a><br>
+      <strong>Menu</strong><br>
+      <sub>Appearance and notification settings.</sub>
+    </td>
+  </tr>
+</table>
+
+</details>
 
 Tap a screenshot to open it at full size.
 
-## Try it out
+## Features
 
-- **Compare cities.** Pin the places you call most. Tap the opposing arrows and move the slider to find a time that works across time zones.
-- **Take a morning off.** Tap **Skip next** on a repeating alarm to skip one occurrence without changing the rest of your week.
-- **Run several timers.** Name a timer, press Play, then tap **New** to start another. Switch to the stopwatch to record laps.
-- **Make it yours.** Choose system, dark or light mode. Match the clock icon to your wallpaper or keep the purple face.
+<table>
+  <tr>
+    <td width="50%" valign="top"><strong>🌍 Compare cities</strong><br>Pin the places you call most, then use the slider to find a time that works across time zones.</td>
+    <td width="50%" valign="top"><strong>⏰ Skip next</strong><br>Skip one occurrence of a repeating alarm without changing the rest of your week.</td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top"><strong>⏳ Several timers</strong><br>Name a timer, press Play, then tap <strong>New</strong> to start another.</td>
+    <td width="50%" valign="top"><strong>🎨 Make it yours</strong><br>Choose system, dark or light mode, and match the clock icon to your wallpaper or keep it purple.</td>
+  </tr>
+</table>
 
 ## Install
 

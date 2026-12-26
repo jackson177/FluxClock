@@ -28,7 +28,7 @@ class NavigationTest {
         ui.onNodeWithText("flux alarms").assertIsDisplayed()
         ui.onNodeWithText("Upcoming").performClick()
         settle()
-        ui.onNodeWithText("Timer").performClick()
+        ui.onNodeWithTag("nav-Timer").performClick()
         settle()
         ui.onNodeWithText("Stopwatch").performClick()
         settle()
@@ -36,7 +36,7 @@ class NavigationTest {
         ui.onNodeWithText("Menu").performClick()
         settle()
         ui.onNodeWithText("flux menu").assertIsDisplayed()
-        ui.onNodeWithText("Timer").performClick()
+        ui.onNodeWithTag("nav-Timer").performClick()
         settle()
         ui.onNodeWithText("Ready").assertIsDisplayed()
     }

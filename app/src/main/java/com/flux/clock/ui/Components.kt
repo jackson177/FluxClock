@@ -86,6 +86,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import com.flux.clock.R
@@ -487,7 +488,7 @@ private fun NavTarget(item: NavItem, index: Int, pager: PagerState, modifier: Mo
     var slot by remember { mutableStateOf(0f) }
     val filled by remember(pager, index) { derivedStateOf { coversTab(pager.position(), index, slot) } }
     val scale by animateFloatAsState(if (filled) 1.06f else 1f, spring(.75f, 550f), label = "tab")
-    Column(modifier.onSizeChanged { slot = it.width / density.density }.selectable(pager.settledPage == index, role = Role.Tab,
+    Column(modifier.testTag("nav-"+item.label).onSizeChanged { slot = it.width / density.density }.selectable(pager.settledPage == index, role = Role.Tab,
         interactionSource = remember { MutableInteractionSource() }, indication = null) { select(index) },
         horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.height(32.dp), contentAlignment = Alignment.Center) {

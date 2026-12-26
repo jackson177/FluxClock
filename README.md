@@ -1,10 +1,16 @@
-# Flux Clock 1.2
+# Flux Clock 1.7
 
 Android 8.1 and newer. The application ID is `com.flux.clock`. Build with JDK 17, Android SDK 35 and the included Gradle wrapper.
 
+## What changed in 1.7
+
+Swipe between Clock, Alarms, Timer and Menu, or tap a tab. The pill follows the page, and icons fill as it reaches them. Scroll down to shrink **Add city** or **New alarm** to a square. Scroll back to expand the label.
+
+The alarm list now appears without staggered delays. Enabled alarms change shape and tint, and the bell moves when the next alarm changes. The countdown ring moves smoothly. Switching to the stopwatch and back preserves your timer selection.
+
 ## Run
 
-Use `./gradlew assembleDebug` or the included **Build APK** workflow for local development. For distribution, run `./gradlew assembleRelease`, then align and sign the unsigned APK under `app/build/outputs/apk/release/` with Android build tools. Keep the release keystore and password private. The debug build uses a different certificate.
+Use `./gradlew testDebugUnitTest assembleDebug` or the included **Build Flux Clock** workflow for local development. For distribution, run `./gradlew assembleRelease`, then align and sign the unsigned APK under `app/build/outputs/apk/release/` with Android build tools. Keep the release keystore and password private. The debug build uses a different certificate.
 
 ## On the phone
 

@@ -100,7 +100,7 @@ fun TimerScreen(visible: Boolean) {
             },
             label = "timer-tab",
         ) { t ->
-            panes.SaveableStateProvider(t) { if (t == 0) TimerPane() else StopwatchPane() }
+            panes.SaveableStateProvider(t) { if (t == 0) TimerPane(visible) else StopwatchPane(visible) }
         }
     }
 }
@@ -148,14 +148,14 @@ private fun MorphBtn(playing: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-private fun TimerPane() {
+private fun TimerPane(visible: Boolean) {
     var id by rememberSaveable { mutableIntStateOf(Repo.timers.firstOrNull()?.id ?: -1) }
     var name by rememberSaveable { mutableStateOf("") }
     val timer = Repo.timers.find { it.id == id }
     val running = timer != null && timer.end > 0
     val paused = timer != null && !running
     val active = timer != null
-    val ticking = Repo.timers.any { it.end > 0 } && Repo.visible
+    val ticking = visible && Repo.timers.any { it.end > 0 } && Repo.visible
     val now by
         produceState(System.currentTimeMillis(), ticking, timer?.end) {
             value = System.currentTimeMillis()
@@ -323,7 +323,7 @@ private fun TimerPane() {
 }
 
 @Composable
-private fun StopwatchPane() {
+private fun StopwatchPane(visible: Boolean) {
     val stoppedAt = if (Repo.swRunning) 0L else Repo.swElapsed()
     val laps = remember(Repo.laps.size) { Repo.laps.toList() }
     val durations = remember(laps) { laps.mapIndexed { i, v -> v - (laps.getOrNull(i - 1) ?: 0L) } }
@@ -341,7 +341,7 @@ private fun StopwatchPane() {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Spacer(Modifier.height(36.dp))
-        StopwatchReadout(compact, stoppedAt)
+        StopwatchReadout(compact, stoppedAt, visible)
         Spacer(Modifier.height(32.dp))
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 8.dp),
@@ -397,9 +397,9 @@ private fun StopwatchPane() {
 }
 
 @Composable
-private fun StopwatchReadout(compact: Boolean, stoppedAt: Long) {
+private fun StopwatchReadout(compact: Boolean, stoppedAt: Long, visible: Boolean) {
     val running = Repo.swRunning
-    val elapsed = if (running && Repo.visible) {
+    val elapsed = if (visible && running && Repo.visible) {
         produceState(Repo.swElapsed()) {
             while (true) {
                 value = Repo.swElapsed()

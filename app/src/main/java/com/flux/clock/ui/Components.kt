@@ -23,16 +23,7 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.Image
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.rotate
-import java.util.Calendar
-import kotlin.math.cos
-import kotlin.math.sin
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -72,7 +63,6 @@ import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -108,7 +98,6 @@ import com.flux.clock.ui.theme.PillBg
 import com.flux.clock.ui.theme.Slate
 import com.flux.clock.ui.theme.Surf
 import com.flux.clock.ui.theme.Track
-import kotlinx.coroutines.delay
 
 // ------------------------------------------------------------------ text
 @Composable
@@ -187,87 +176,13 @@ fun Modifier.bounceClick(enabled: Boolean = true, onClick: () -> Unit): Modifier
 
 // ------------------------------------------------------------------ pieces
 @Composable
-fun LiveHeaderClockIcon(themed: Boolean, modifier: Modifier = Modifier) {
-    var nowMs by remember { mutableStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(Unit) {
-        while (true) {
-            nowMs = System.currentTimeMillis()
-            val nextDelay = (1000L - (nowMs % 1000L)).coerceIn(250L, 1000L)
-            delay(nextDelay)
-        }
-    }
-    val cal = remember(nowMs) {
-        Calendar.getInstance().apply { timeInMillis = nowMs }
-    }
-    val minutes = cal.get(Calendar.MINUTE) + cal.get(Calendar.SECOND) / 60f
-    val hours = (cal.get(Calendar.HOUR) % 12) + minutes / 60f
-    val minuteAngle = minutes * 6f
-    val hourAngle = hours * 30f
-    val themeColor = Slate
-
-    Canvas(modifier = modifier) {
-        val center = Offset(size.width / 2f, size.height / 2f)
-        val radius = size.minDimension / 2f
-        val scale = size.minDimension / 50f
-
-        // 12-lobe scalloped Material 3 Expressive cookie clock silhouette (matching launcher icon)
-        val faceStroke = 3.8f * scale
-        val baseR = if (themed) radius - faceStroke * 0.72f else radius * 0.93f
-        val amp = 0.068
-        val lobes = 12
-        val steps = 120
-        val scalloped = Path().apply {
-            for (i in 0..steps) {
-                val angle = (i * 2.0 * Math.PI) / steps
-                val r = baseR * (1.0 + amp * cos(lobes * angle))
-                val px = center.x + (r * cos(angle)).toFloat()
-                val py = center.y + (r * sin(angle)).toFloat()
-                if (i == 0) moveTo(px, py) else lineTo(px, py)
-            }
-            close()
-        }
-
-        if (themed) {
-            drawPath(
-                path = scalloped,
-                color = themeColor,
-                style = Stroke(width = faceStroke, cap = StrokeCap.Round, join = StrokeJoin.Round),
-            )
-        } else {
-            drawPath(
-                path = scalloped,
-                color = Color(0xFFB4A3E8),
-            )
-        }
-
-        val hourColor = if (themed) themeColor else Color(0xFF473585)
-        val minuteColor = if (themed) themeColor else Color(0xFF6B54B6)
-        val dotColor = if (themed) themeColor else Color(0xFF2E1E5C)
-
-        rotate(hourAngle, pivot = center) {
-            drawLine(
-                color = hourColor,
-                start = center,
-                end = Offset(center.x, center.y - 11.5f * scale),
-                strokeWidth = 5.0f * scale,
-                cap = StrokeCap.Round,
-            )
-        }
-        rotate(minuteAngle, pivot = center) {
-            drawLine(
-                color = minuteColor,
-                start = center,
-                end = Offset(center.x, center.y - 16.5f * scale),
-                strokeWidth = 3.8f * scale,
-                cap = StrokeCap.Round,
-            )
-        }
-        drawCircle(
-            color = dotColor,
-            radius = 2.6f * scale,
-            center = center,
-        )
-    }
+private fun HeaderClockIcon(themed: Boolean) {
+    Icon(
+        painter = painterResource(if (themed) R.drawable.ic_header_themed else R.drawable.ic_header_unthemed),
+        contentDescription = null,
+        tint = if (themed) Slate else Color.Unspecified,
+        modifier = Modifier.size(38.dp),
+    )
 }
 
 @Composable
@@ -277,10 +192,7 @@ fun FluxHeader(title: String, icon: ImageVector) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        LiveHeaderClockIcon(
-            themed = Repo.themedHeaderIcon,
-            modifier = Modifier.size(30.dp),
-        )
+        HeaderClockIcon(Repo.themedHeaderIcon)
         Txt(
             title,
             if (LocalDensity.current.fontScale > 1.25f) 24 else 32,

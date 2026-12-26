@@ -1,38 +1,8 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="30dp"
-    android:height="30dp"
-    android:viewportWidth="56"
-    android:viewportHeight="56">
-    <group
-        android:translateX="-26"
-        android:translateY="-26">
-        <path
-            android:fillColor="#00000000"
-            android:pathData="M54,54m-25,0a25,25 0,1 1,50 0a25,25 0,1 1,-50 0"
-            android:strokeColor="#000000"
-            android:strokeLineCap="round"
-            android:strokeWidth="4.8" />
-        <group
-            android:pivotX="54"
-            android:pivotY="54"
-            android:rotation="-60">
-            <path
-                android:fillColor="#00000000"
-                android:pathData="M54,54V41"
-                android:strokeColor="#000000"
-                android:strokeLineCap="round"
-                android:strokeWidth="5" />
-        </group>
-        <group
-            android:pivotX="54"
-            android:pivotY="54"
-            android:rotation="60">
-            <path
-                android:fillColor="#00000000"
-                android:pathData="M54,54V35.5"
-                android:strokeColor="#000000"
-                android:strokeLineCap="round"
-                android:strokeWidth="3.7" />
-        </group>
-    </group>
+    android:width="38dp" android:height="38dp"
+    android:viewportWidth="100" android:viewportHeight="100">
+    <path android:fillColor="#000000" android:fillType="evenOdd"
+        android:pathData="M97.8,50 C97.8,55.2 93.94,56.39 92.6,61.41 C91.25,66.44 94,69.4 91.4,73.9 C88.8,78.4 84.86,77.51 81.18,81.18 C77.51,84.86 78.4,88.8 73.9,91.4 C69.4,94 66.44,91.25 61.41,92.6 C56.39,93.94 55.2,97.8 50,97.8 C44.8,97.8 43.61,93.94 38.59,92.6 C33.56,91.25 30.6,94 26.1,91.4 C21.6,88.8 22.49,84.86 18.82,81.18 C15.14,77.51 11.2,78.4 8.6,73.9 C6,69.4 8.75,66.44 7.4,61.41 C6.06,56.39 2.2,55.2 2.2,50 C2.2,44.8 6.06,43.61 7.4,38.59 C8.75,33.56 6,30.6 8.6,26.1 C11.2,21.6 15.14,22.49 18.82,18.82 C22.49,15.14 21.6,11.2 26.1,8.6 C30.6,6 33.56,8.75 38.59,7.4 C43.61,6.06 44.8,2.2 50,2.2 C55.2,2.2 56.39,6.06 61.41,7.4 C66.44,8.75 69.4,6 73.9,8.6 C78.4,11.2 77.51,15.14 81.18,18.82 C84.86,22.49 88.8,21.6 91.4,26.1 C94,30.6 91.25,33.56 92.6,38.59 C93.94,43.61 97.8,44.8 97.8,50 ZM14.5,50a35.5,35.5 0,1 0,71,0a35.5,35.5 0,1 0,-71,0Z" />
+    <path android:strokeColor="#000000" android:strokeWidth="8" android:strokeLineCap="round" android:pathData="M50,50L64,74" />
+    <path android:strokeColor="#000000" android:strokeWidth="12" android:strokeLineCap="round" android:pathData="M50,50L64,35" />
 </vector>
